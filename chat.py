@@ -1,64 +1,92 @@
-import warnings
-warnings.filterwarnings("ignore", message="Field.*conflict with protected namespace")
-
-from azure.keyvault.secrets import <TODO 1: use SecretClient library to connect to Azure Key Vault>
+import logging
+from agents.multimodal_data_agent import MultimodalDataAgent
+from agents.unstructured_data_agent import UnstructuredDataAgent
+from agents.structured_data_agent import StructuredDataAgent
 from azure.identity import DeviceCodeCredential
-
-from agents.structured_data_agent import <TODO 2: use Structured Data Agent>
-from agents.unstructured_data_agent import <TODO 3: use Unstructured Data Agent>
-from agents.multimodal_data_agent import <TODO 4: use Multimodal DataA gent>
+from azure.keyvault.secrets import SecretClient
+import warnings
+warnings.filterwarnings(
+    "ignore", message="Field.*conflict with protected namespace")
 
 # ============================================================
 #  Secrets
 # ============================================================
 
-keyVaultName = <TODO 5: name of your key vault deployed in Azure>
-KVUri = <TODO 6: uri of the key vault you deployed in Azure>
+keyVaultName = "Multi-Ai-Agent-Assistant"
+KVUri = "https://multi-ai-agent-assistant.vault.azure.net/"
 
 print("Connecting to Azure for authentication.")
 
-credential = <TODO 7: use Interactive Browser Credential Azure authentication> 
+credential = DeviceCodeCredential(
+    tenant_id="9b7cbd77-6d6b-4879-8aba-63d7dfb18472"
+)
 client = SecretClient(vault_url=KVUri, credential=credential)
 
 # ============================================================
 # Structured Data Agent Secrets
 # ============================================================
 
-<TODO 8: define all your secrets stored in the Azure key vault for each of the resources>
+#  define all your secrets stored in the Azure key vault for each of the resources
 
-structuredazureendpoint = retrieved_secret = client.get_secret("XXXXXX").value
-structuredazureapikey = retrieved_secret = client.get_secret("XXXXXX").value
-structuredpostgresqlpassword = retrieved_secret = client.get_secret("XXXXXX").value
-structuredpostgresqluser = retrieved_secret = client.get_secret("XXXXXX").value
-structuredpostgresqldbname = retrieved_secret = client.get_secret("XXXXXX").value
-structuredpostgresqlhost = retrieved_secret = client.get_secret("XXXXXX").value
+structuredazureendpoint = retrieved_secret = client.get_secret(
+    "structured-azure-endpoint").value
 
-unstructuredmongourl = retrieved_secret = client.get_secret("XXXXXX").value
-unstructureddbname = retrieved_secret = client.get_secret("XXXXXX").value
-unstructuredcollectionname = retrieved_secret = client.get_secret("XXXXXX").value
-unstructuredazureendpoint = retrieved_secret = client.get_secret("XXXXXX").value
-unstructuredazurekey = retrieved_secret = client.get_secret("XXXXXX").value
+# Validate the Azure OpenAI endpoint format.
+print(
+    "Azure OpenAI endpoint format valid:",
+    structuredazureendpoint.startswith(("https://", "http://"))
+)
 
-multimodalazureconnstring = retrieved_secret = client.get_secret("mXXXXXX").value
-multimodalazurecontentsafetyendpoint = retrieved_secret = client.get_secret("XXXXXX").value
-multimodalazurecontentsafetykey = retrieved_secret = client.get_secret("XXXXXX").value
+structuredazureapikey = retrieved_secret = client.get_secret(
+    "structured-azure-api-key").value
+structuredpostgresqlpassword = retrieved_secret = client.get_secret(
+    "structured-postgresql-password").value
+structuredpostgresqluser = retrieved_secret = client.get_secret(
+    "structured-postgresql-user").value
+structuredpostgresqldbname = retrieved_secret = client.get_secret(
+    "structured-postgresql-dbname").value
+structuredpostgresqlhost = retrieved_secret = client.get_secret(
+    "structured-postgresql-host").value
+
+unstructuredmongourl = retrieved_secret = client.get_secret(
+    "unstructured-url-mongo").value
+unstructureddbname = retrieved_secret = client.get_secret(
+    "unstructured-db-name").value
+unstructuredcollectionname = retrieved_secret = client.get_secret(
+    "unstructured-collection-name").value
+unstructuredazureendpoint = retrieved_secret = client.get_secret(
+    "unstructured-azure-endpoint").value
+unstructuredazurekey = retrieved_secret = client.get_secret(
+    "unstructure-azure-key").value
+
+multimodalazureconnstring = retrieved_secret = client.get_secret(
+    "multi-modal-azure-connstring").value
+multimodalazurecontentsafetyendpoint = retrieved_secret = client.get_secret(
+    "multi-modal-azure-content-safety-endpoint").value
+multimodalazurecontentsafetykey = retrieved_secret = client.get_secret(
+    "multi-modal-azure-content-safety-key").value
 
 # ============================================================
 #  Chat Manager
 # ============================================================
 
+
 class AgentChatManager:
     def __init__(self):
-        self.<TODO 9: load _load_agents()>
+        # Initialize the agents once.
+        self._load_agents()
 
     # -------------------------
     #  Agents
     # -------------------------
-    def <TODO 10: define the _load_agents method to initialize each of the agents with the appropriate secrets and parameters>
+    def _load_agents(self):
+        # Define the method that initializes all agents.
 
         print("\nLoading Structured Data Agent")
         print("-------------------------------")
-        self.structured = <TODO 11: initialize the structured data agent with the appropriate parameters, including the database connection parameters and Azure LLM parameters>
+
+        # initialize the Structured Data Agent
+        self.structured = StructuredDataAgent(
             azure_endpoint=structuredazureendpoint,
             api_key=structuredazureapikey,
             deployment="gpt-4.1-mini",
@@ -68,12 +96,14 @@ class AgentChatManager:
                 "user": structuredpostgresqluser,
                 "password": structuredpostgresqlpassword,
                 "port": 5432,
-            }
+            },
         )
 
         print("\nLoading Unstructured Data Agent")
         print("---------------------------------")
-        self.unstructured = <TODO 12: initialize the unstructured data agent with the appropriate parameters, including MongoDB connection parameters, Azure LLM parameters, and ChromaDB local storage path>
+
+        # initialize the Unstructured Data Agent
+        self.unstructured = UnstructuredDataAgent(
             mongo_uri=unstructuredmongourl,
             db_name=unstructureddbname,
             collection_name=unstructuredcollectionname,
@@ -88,11 +118,13 @@ class AgentChatManager:
 
         print("\nLoading Multimodal Data Agent")
         print("-------------------------------")
-        self.multimodal = <TODO 13: initialize the multimodal data agent with the appropriate parameters, including Azure Blob Storage connection parameters and Azure content safety moderation parameters>
+
+        # Initialize the Multimodal Data Agent (Data Storage for unstructured data)
+        self.multimodal = MultimodalDataAgent(
             azure_conn_str=multimodalazureconnstring,
             container_name="houses",
             content_safety_endpoint=multimodalazurecontentsafetyendpoint,
-            content_safety_key=multimodalazurecontentsafetykey
+            content_safety_key=multimodalazurecontentsafetykey,
         )
 
     # -------------------------
@@ -110,13 +142,18 @@ class AgentChatManager:
         msg = user_message.lower().strip()
 
         multimodal_keywords = [
+            "houses like mine",
             "house like mine",
+            "houses similar to my house",
+            "house similar to my house",
             "find me a house like mine",
             "show me a house like mine",
             "similar house",
+            "similar houses",
             "similar image",
             "image",
             "photo",
+            "photos",
             "picture",
             "looks like",
             "visual",
@@ -156,15 +193,15 @@ class AgentChatManager:
 
         # Priority 1: multimodal
         if any(keyword in msg for keyword in multimodal_keywords):
-            return <TODO 14: return the name of the multimodal agent>
+            return "multimodal"
 
         # Priority 2: unstructured
         if any(keyword in msg for keyword in unstructured_keywords):
-            return <TODO 15: return the name of the unstructured agent>
+            return "unstructured"
 
         # Priority 3: structured
         if any(keyword in msg for keyword in structured_keywords):
-            return <TODO 16: return the name of the structured agent>
+            return "structured"
 
         # Default fallback
         return "unstructured"
@@ -173,7 +210,8 @@ class AgentChatManager:
     #  Agent wrappers
     # -------------------------
     def _run_structured(self, prompt: str) -> str:
-        result = self.structured.ask(prompt, verbose=False, run_bias_audit=True)
+        result = self.structured.ask(
+            prompt, verbose=False, run_bias_audit=True)
 
         if isinstance(result, dict):
             return result.get("response", str(result))
@@ -181,10 +219,15 @@ class AgentChatManager:
         return str(result)
 
     def _run_unstructured(self, prompt: str) -> str:
-        result = self.unstructured.ask(prompt, run_pii_audit=True)
+       # Retrieve the generated answer from the Unstructured Data Agent.
+        result = self.unstructured.ask(
+            prompt,
+            run_pii_audit=True,
+        )
 
+        # Display only the answer instead of the entire dictionary.
         if isinstance(result, dict):
-            return result.get("response", str(result))
+            return str(result.get("answer", "No answer available."))
 
         return str(result)
 
@@ -193,7 +236,7 @@ class AgentChatManager:
         Right now your original code ignored the prompt and always used
         query-house-2.jpg. Keeping that behavior here for parity.
         """
-        query_image = "query-house-2.jpg" # You can change this to "query-house-1.jpg" to test with the other image
+        query_image = "query-house-2.jpg"  # You can change this to "query-house-1.jpg" to test with the other image
         matches, query_img = self.multimodal.find_similar(query_image)
 
         print("\nTop matches:")
@@ -215,22 +258,35 @@ class AgentChatManager:
     #  Chat Interface
     # -------------------------
     def chat(self, user_message: str) -> str:
+        # Determine which agent should handle the user's request.
         route = self._route_query(user_message)
+
         print(f"[Router] Selected agent: {route}")
 
         try:
-            if route == <TODO 17: check if the route is the structured agent>:
+            # Execute the Structured Data Agent.
+            if route == "structured":
                 return self._run_structured(user_message)
 
-            if route == <TODO 18: check if the route is the unstructured agent>:
+            # Execute the Unstructured Data Agent.
+            if route == "unstructured":
                 return self._run_unstructured(user_message)
 
-            if route == <TODO 19: check if the route is the multimodal agent>:
+            # Execute the Multimodal Data Agent.
+            if route == "multimodal":
                 return self._run_multimodal(user_message)
 
             return "I could not determine the correct agent."
-        except Exception as e:
-            return f"An error occurred while processing your request with the {route} agent: {e}"
+
+        except Exception:
+            # Record the exception and traceback for troubleshooting.
+            logging.exception(
+                "Agent execution failed: %s",
+                route,
+            )
+
+            # Avoid exposing internal errors to the user.
+            return "Unable to process your request. Please try again."
 
 
 # ============================================================
